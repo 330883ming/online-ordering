@@ -98,4 +98,15 @@ public Result<PageResult>page(EmployeePageQueryDTO employeePageQueryDTO){
         return Result.success(pageResult);
 
 }
+@PostMapping("/status/{status}")
+@ApiOperation("员工账号启用禁用")
+public Result startorStop(@PathVariable Integer status,Long id){
+        log.info("启用禁用员工账号");
+        log.info("员工状态：{}",status);
+        log.info("员工id：{}",id);
+        employeeService.startOrStop(status,id);
+        return Result.success();
+}
+
+
 }

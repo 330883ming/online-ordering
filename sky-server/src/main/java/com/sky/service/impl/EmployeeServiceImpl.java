@@ -23,9 +23,11 @@ import org.springframework.util.DigestUtils;
 
 import javax.print.attribute.standard.PagesPerMinuteColor;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class EmployeeServiceImpl implements EmployeeService {
+
 
     @Autowired
     private EmployeeMapper employeeMapper;
@@ -72,10 +74,10 @@ public class EmployeeServiceImpl implements EmployeeService {
     *
     */
     public void save(EmployeeDTO employeeDTO) {
-        System.out.println("当前线程的id："+ Thread.currentThread().getId());
-        Employee employee=new Employee();
+        System.out.println("当前线程的id：" + Thread.currentThread().getId());
+        Employee employee = new Employee();
         //对象属性拷贝
-        BeanUtils.copyProperties(employeeDTO,employee);
+        BeanUtils.copyProperties(employeeDTO, employee);
         //设置帐号状态，默认正常，1表示正常，0表示锁定
         employee.setStatus(StatusConstant.ENABLE);
         //设置密码，默认密码123456
@@ -83,24 +85,41 @@ public class EmployeeServiceImpl implements EmployeeService {
         //设置当前记录的创建时间，修改时间
         employee.setCreateTime(LocalDateTime.now());
         employee.setUpdateTime(LocalDateTime.now());
-    //设置当前记录的创建人id和修改人id
+        //设置当前记录的创建人id和修改人id
         employee.setCreateUser(BaseContext.getCurrentId());
         employee.setUpdateUser(BaseContext.getCurrentId());
-employeeMapper.insert(employee);
-}
-/*
-* 分页查询
-* @param employeePageQueryDTO
-* @return
-*
-* */
-public PageResult pageQuery(EmployeePageQueryDTO employeePageQueryDTO) {
-    //开始分页查询
-    PageHelper.startPage(employeePageQueryDTO.getPage(),employeePageQueryDTO.getPageSize());
-    Page<Employee>page= employeeMapper.pageQuery(employeePageQueryDTO);
-    return  null;
-}
+        employeeMapper.insert(employee);
+    }
 
+    /*
+     * 分页查询
+     * @param employeePageQueryDTO
+     * @return
+     *
+     * */
+    public PageResult pageQuery(EmployeePageQueryDTO employeePageQueryDTO) {
+        //开始分页查询
+        PageHelper.startPage(employeePageQueryDTO.getPage(), employeePageQueryDTO.getPageSize());
+        Page<Employee> page = employeeMapper.pageQuery(employeePageQueryDTO);
+        long total = page.getTotal();
+        List<Employee> reconds = page.getResult();
+        return new PageResult(total, reconds);
+    }
+
+    /*
+     * 启用禁用员工账号
+     * @param status
+     * @param id
+     *
+     * */
+
+    public void startOrStop(Integer status, Long id) {
+        Employee employee = Employee.builder()
+                .status(status)
+                .id(id)
+                .build();
+        employeeMapper.update(employee);
+    }
 
 
 }
