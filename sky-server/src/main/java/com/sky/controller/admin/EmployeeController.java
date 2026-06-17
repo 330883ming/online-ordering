@@ -108,5 +108,21 @@ public Result startorStop(@PathVariable Integer status,Long id){
         return Result.success();
 }
 
+/*
+* 根据id查询员工信息*/
+@GetMapping("/{id}")
+@ApiOperation("根据id查询员工信息")
+public Result<Employee>getbyid(@PathVariable long id){
+        Employee employee = employeeService.getbyid(id);
+        return Result.success(employee);
+}
 
+
+@PutMapping
+@ApiOperation("员工信息修改")
+public Result update(@RequestBody EmployeeDTO employeeDTO){
+    log.info("员工信息修改：{}",employeeDTO);
+    employeeService.update(employeeDTO);
+    return Result.success();
+}
 }
