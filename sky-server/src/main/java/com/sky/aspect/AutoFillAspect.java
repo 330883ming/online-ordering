@@ -28,8 +28,7 @@ public class AutoFillAspect {
     * 切入点
     *
     * */
-    @Pointcut("execution(*com.sky.mapper.*.*(..))&&@annotation(com.sky.annotation.AutoFill)")
-    public void autoFillPointcut(){}
+    @Pointcut("execution(* com.sky.mapper.*.*(..)) && @annotation(com.sky.annotation.AutoFill)")    public void autoFillPointcut(){}
     /*
     * 前置通知，在方法执行前进行数据填充
     * */
