@@ -48,7 +48,7 @@ public interface DishMapper {
      * @param id
      * */
 @Delete("delete from dish where id = #{id}")
-    void deleteById(Long l);
+    void deleteById(Long id);
 /*
 * 批量删除菜品数据
 * */
@@ -61,6 +61,16 @@ public interface DishMapper {
     * */
 @AutoFill(value = OperationType.UPDATE)
     void update(Dish dish);
+/*
+* 根据分类id查询菜品选项
+*
+* */
+    List<Dish> list(Long categoryId);
 
-
+    /**
+     * 根据分类id批量更新菜品状态
+     * @param categoryId
+     * @param status
+     */
+    void updateStatusByCategoryId(Long categoryId, Integer status);
 }

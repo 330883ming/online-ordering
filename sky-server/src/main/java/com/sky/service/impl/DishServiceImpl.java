@@ -9,7 +9,9 @@ import com.sky.dto.DishDTO;
 import com.sky.dto.DishPageQueryDTO;
 import com.sky.entity.Dish;
 import com.sky.entity.DishFlavor;
+import com.sky.exception.BaseException;
 import com.sky.exception.DeletionNotAllowedException;
+import com.sky.mapper.CategoryMapper;
 import com.sky.mapper.DishFlavorMapper;
 import com.sky.mapper.DishMapper;
 import com.sky.mapper.SetmealDishMapper;
@@ -42,6 +44,10 @@ public class DishServiceImpl implements DishService {
     private DishFlavorMapper dishFlavorMapper;
     @Autowired
     private SetmealDishMapper setmealDishMapper;
+    @Autowired
+    private CategoryMapper categoryMapper;
+
+
 
     /*
     * 新增菜品和口味
@@ -158,8 +164,35 @@ public class DishServiceImpl implements DishService {
             dishFlavorMapper.insertBatch( flavors);
         }
     }
+    @Override
+    public List<Dish> list(Long categoryId) {
+        return dishMapper.list(categoryId);
+    }
 
+    @Override
+    public void startOrStop(Integer status, Long id) {
+        // 获取菜品信息
+        Dish dish = dishMapper.getById(id);
+        if (dish == null) {
+            throw new RuntimeException(MessageConstant.DISH_NOT_FOUND);
+        }
+
+        // 如果是启售操作，检查所属分类是否启用
+        if (status == StatusConstant.ENABLE) {
+            Long categoryId = dish.getCategoryId();
+            if (categoryId != null) {
+                com.sky.entity.Category category = categoryMapper.getById(categoryId);
+                if (category != null && category.getStatus() == StatusConstant.DISABLE) {
+                    throw new BaseException(MessageConstant.CATEGORY_DISABLED);
+                }
+            }
+        }
+
+        // 更新菜品状态
+        Dish updateDish = Dish.builder()
+                .id(id)
+                .status(status)
+                .build();
+        dishMapper.update(updateDish);
+    }
 }
-
-
-

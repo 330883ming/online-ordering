@@ -119,6 +119,11 @@ public class CategoryServiceImpl implements CategoryService {
                 //.updateUser(BaseContext.getCurrentId())
                 .build();
         categoryMapper.update(category);
+
+        // 如果分类被禁用，自动将该分类下的所有菜品设为停售状态
+        if (status == StatusConstant.DISABLE) {
+            dishMapper.updateStatusByCategoryId(id, StatusConstant.DISABLE);
+        }
     }
 
     /**
