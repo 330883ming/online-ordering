@@ -11,3 +11,8 @@ sky:
     access-key-id: LTAI5t6keD78kpJ1pBqsAHsf
     access-key-secret: 7q5cdZucx4rEAEznprElSTS2q7a3ca
     bucket-name: 330883ming
+  redis:
+    host: localhost
+    port: 6379
+    password: m240511
+    database: 10
