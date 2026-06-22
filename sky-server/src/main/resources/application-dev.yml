@@ -14,5 +14,8 @@ sky:
   redis:
     host: localhost
     port: 6379
-    password: m240511
+
     database: 10
+  wechat:
+    appid: wxf4f5af2e32d02b61
+    secret: 98f69962f9da0a3769c30bb48d055459
