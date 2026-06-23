@@ -66,6 +66,9 @@
             select id, name, category_id, price, image, description, status
             from dish
             where category_id = #{categoryId}
+            <if test="status != null">
+                and status = #{status}
+            </if>
             order by create_time desc
         </select>
 

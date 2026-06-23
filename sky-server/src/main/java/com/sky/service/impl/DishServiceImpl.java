@@ -167,7 +167,9 @@ public class DishServiceImpl implements DishService {
     }
     @Override
     public List<Dish> list(Long categoryId) {
-        return dishMapper.list(categoryId);
+        Dish dish = new Dish();
+        dish.setCategoryId(categoryId);
+        return dishMapper.list(dish);
     }
 
     @Override
@@ -203,7 +205,7 @@ public class DishServiceImpl implements DishService {
      * @return
      */
     public List<DishVO> listWithFlavor(Dish dish) {
-        List<Dish> dishList = dishMapper.list(dish.getCategoryId());
+        List<Dish> dishList = dishMapper.list(dish);
 
         List<DishVO> dishVOList = new ArrayList<>();
 

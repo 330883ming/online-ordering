@@ -12,9 +12,11 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 
 /*
 * 菜品管理
@@ -26,6 +28,8 @@ import java.util.List;
 public class DishController {
     @Autowired
     private DishService dishservice;
+    @Autowired
+    private RedisTemplate redisTemplate;
     /*
     * 新增菜品
     * @param dishDTO
@@ -35,6 +39,10 @@ public class DishController {
     public Result save(@RequestBody DishDTO dishDTO){
         log.info("新增菜品：{}",dishDTO);
         dishservice.saveWithFlavor(dishDTO);
+        //清空所有菜品的缓存数据
+        String key = "dish_" + dishDTO.getCategoryId();
+        cleanCache( key);
+
         return Result.success();
     }
     @GetMapping("/page")
@@ -56,6 +64,8 @@ public class DishController {
     public Result delete(@RequestParam List<Long> ids){
         log.info("菜品批量删除：{}",ids);
         dishservice.deleteBatch(ids);
+        //删除全部缓存数据
+        cleanCache("dish_*");
         return Result.success();
     }
     @GetMapping("/{id}")
@@ -70,6 +80,10 @@ public Result<DishVO>getById(@PathVariable Long id){
 public Result update(@RequestBody DishDTO dishDTO){
         log.info("修改菜品：{}",dishDTO);
         dishservice.updateWithFlavor(dishDTO);
+        //删除缓存数据
+
+    cleanCache("dish_*");
+
         return Result.success();
 }
     @GetMapping("/list")
@@ -85,7 +99,19 @@ public Result update(@RequestBody DishDTO dishDTO){
     public Result startOrStop(@PathVariable("status") Integer status, Long id){
         log.info("菜品启售/停售：status={}, id={}", status, id);
         dishservice.startOrStop(status, id);
+        //删除缓存数据
+        cleanCache("dish_*");
         return Result.success();
+    }
+/*
+* 批量删除缓存数据
+* @param pattern
+* @return
+*
+* */
+    private void cleanCache(String pattern){
+        Set keys = redisTemplate.keys(pattern);
+        redisTemplate.delete(keys);
     }
 
     }
