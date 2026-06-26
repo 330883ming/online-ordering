@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.sky.mapper.OrderMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into orders (id, number, status, pay_method, order_time, pay_time, update_time, check_out_time, amount, user_id)
+        values (#{id}, #{number}, #{status}, #{payMethod}, #{orderTime}, #{payTime}, #{updateTime}, #{checkOutTime}, #{amount}, #{userId})
+    </insert>
+</mapper>
