@@ -2,13 +2,33 @@ package com.sky.mapper;
 
 import com.sky.entity.Orders;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface OrderMapper {
-    /*
-    * 插入订单数据
-    * @param orders
-    * @return
-    * */
+
     void insert(Orders orders);
+
+    void updateStatusByNumber(@Param("orderNumber") String orderNumber, @Param("payStatus") Integer payStatus, @Param("status") Integer status);
+
+    List<Orders> listByUserId(Long userId);
+
+    Orders getById(Long id);
+
+    Orders getByNumber(String orderNumber);
+
+    void update(Orders orders);
+
+    List<Orders> search(Map<String, Object> map);
+
+    Integer countByStatus(Integer status);
+
+    List<Orders> listByStatus(Integer status);
+
+    List<Orders> pageQuery(Map<String, Object> map);
+
+    Integer count(Map<String, Object> map);
 }

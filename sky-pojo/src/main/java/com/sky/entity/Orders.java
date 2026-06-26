@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 订单
@@ -56,6 +57,12 @@ public class Orders implements Serializable {
 
     //结账时间
     private LocalDateTime checkoutTime;
+
+    //支付时间
+    private LocalDateTime payTime;
+
+    //更新时间
+    private LocalDateTime updateTime;
 
     //支付方式 1微信，2支付宝
     private Integer payMethod;
@@ -107,4 +114,7 @@ public class Orders implements Serializable {
 
     //餐具数量状态  1按餐量提供  0选择具体数量
     private Integer tablewareStatus;
+
+    //订单明细列表
+    private List<OrderDetail> orderDetailList;
 }

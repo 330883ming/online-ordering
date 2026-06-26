@@ -7,10 +7,8 @@ import java.util.List;
 
 @Mapper
 public interface OrderDetailMapper {
-    /*
-    * 批量插入订单明细数据
-    * @param orderDetailList
-    * @return
-    * */
+
     void insertBatch(List<OrderDetail> orderDetailList);
+
+    List<OrderDetail> listByOrderId(Long orderId);
 }

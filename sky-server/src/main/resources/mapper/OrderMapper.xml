@@ -4,7 +4,88 @@
 <mapper namespace="com.sky.mapper.OrderMapper">
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into orders (id, number, status, pay_method, order_time, pay_time, update_time, check_out_time, amount, user_id)
-        values (#{id}, #{number}, #{status}, #{payMethod}, #{orderTime}, #{payTime}, #{updateTime}, #{checkOutTime}, #{amount}, #{userId})
+        insert into orders (id, number, status, pay_method, order_time, amount, user_id, phone, consignee, address, address_book_id)
+        values (#{id}, #{number}, #{status}, #{payMethod}, #{orderTime}, #{amount}, #{userId}, #{phone}, #{consignee}, #{address}, #{addressBookId})
     </insert>
+
+    <update id="updateStatusByNumber">
+        update orders 
+        set pay_status = #{payStatus}, 
+            status = #{status}
+        where number = #{orderNumber}
+    </update>
+
+    <select id="listByUserId" resultType="com.sky.entity.Orders">
+        select * from orders where user_id = #{userId} order by order_time desc
+    </select>
+
+    <select id="getById" resultType="com.sky.entity.Orders">
+        select * from orders where id = #{id}
+    </select>
+
+    <select id="getByNumber" resultType="com.sky.entity.Orders">
+        select * from orders where number = #{orderNumber}
+    </select>
+
+    <update id="update">
+        update orders
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="payStatus != null">pay_status = #{payStatus},</if>
+            <if test="cancelReason != null">cancel_reason = #{cancelReason},</if>
+            <if test="rejectionReason != null">rejection_reason = #{rejectionReason},</if>
+            <if test="cancelTime != null">cancel_time = #{cancelTime},</if>
+            <if test="checkoutTime != null">checkout_time = #{checkoutTime},</if>
+            <if test="estimatedDeliveryTime != null">estimated_delivery_time = #{estimatedDeliveryTime},</if>
+            <if test="deliveryTime != null">delivery_time = #{deliveryTime},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <select id="search" resultType="com.sky.entity.Orders">
+        select * from orders
+        <where>
+            <if test="number != null and number != ''">and number like concat('%', #{number}, '%')</if>
+            <if test="phone != null and phone != ''">and phone like concat('%', #{phone}, '%')</if>
+            <if test="consignee != null and consignee != ''">and consignee like concat('%', #{consignee}, '%')</if>
+            <if test="status != null">and status = #{status}</if>
+            <if test="beginTime != null">and order_time &gt;= #{beginTime}</if>
+            <if test="endTime != null">and order_time &lt;= #{endTime}</if>
+        </where>
+        order by order_time desc
+    </select>
+
+    <select id="countByStatus" resultType="java.lang.Integer">
+        select count(*) from orders where status = #{status}
+    </select>
+
+    <select id="listByStatus" resultType="com.sky.entity.Orders">
+        select * from orders where status = #{status} order by order_time asc
+    </select>
+
+    <select id="pageQuery" resultType="com.sky.entity.Orders">
+        select * from orders
+        <where>
+            <if test="number != null and number != ''">and number like concat('%', #{number}, '%')</if>
+            <if test="phone != null and phone != ''">and phone like concat('%', #{phone}, '%')</if>
+            <if test="consignee != null and consignee != ''">and consignee like concat('%', #{consignee}, '%')</if>
+            <if test="status != null">and status = #{status}</if>
+            <if test="beginTime != null">and order_time &gt;= #{beginTime}</if>
+            <if test="endTime != null">and order_time &lt;= #{endTime}</if>
+        </where>
+        order by order_time desc
+        limit #{start}, #{pageSize}
+    </select>
+
+    <select id="count" resultType="java.lang.Integer">
+        select count(*) from orders
+        <where>
+            <if test="number != null and number != ''">and number like concat('%', #{number}, '%')</if>
+            <if test="phone != null and phone != ''">and phone like concat('%', #{phone}, '%')</if>
+            <if test="consignee != null and consignee != ''">and consignee like concat('%', #{consignee}, '%')</if>
+            <if test="status != null">and status = #{status}</if>
+            <if test="beginTime != null">and order_time &gt;= #{beginTime}</if>
+            <if test="endTime != null">and order_time &lt;= #{endTime}</if>
+        </where>
+    </select>
 </mapper>

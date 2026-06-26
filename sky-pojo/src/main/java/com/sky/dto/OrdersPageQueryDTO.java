@@ -15,7 +15,9 @@ public class OrdersPageQueryDTO implements Serializable {
 
     private String number;
 
-    private  String phone;
+    private String phone;
+
+    private String consignee;
 
     private Integer status;
 
