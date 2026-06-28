@@ -22,4 +22,10 @@ public class UserReportVO implements Serializable {
     //新增用户，以逗号分隔，例如：20,21,10
     private String newUserList;
 
+    //总用户数
+    private Integer totalUsers;
+
+    //新增用户数
+    private Integer newUsers;
+
 }

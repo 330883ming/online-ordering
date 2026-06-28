@@ -33,10 +33,11 @@ public interface OrderMapper {
     List<Orders> pageQuery(Map<String, Object> map);
 
     Integer count(Map<String, Object> map);
-    /*
-    * 查询指定时间之前订单状态为待派送的订单
-    *
-    * */
+
     @Select("select * from orders where status = #{status} and order_time < #{orderTime}")
-    List<Orders> getByStatusAndOrderTimeLT( Integer status,  LocalDateTime orderTime);
+    List<Orders> getByStatusAndOrderTimeLT(Integer status, LocalDateTime orderTime);
+
+    Double sumByMap(Map<String, Object> map);
+
+    Integer countByMap(Map<String, Object> map);
 }

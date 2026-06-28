@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>苍穹外卖 - 订单提醒</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .status-box {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .status-online {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .status-offline {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .status-connecting {
+            color: #17a2b8;
+            font-weight: bold;
+        }
+        .order-list {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .order-item {
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 0 8px 8px 0;
+            animation: slideIn 0.5s ease-out;
+        }
+        .order-item.remind {
+            border-left-color: #fd7e14;
+            background: #fff3cd;
+        }
+        .order-number {
+            font-weight: bold;
+            color: #333;
+            font-size: 16px;
+        }
+        .order-time {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .order-type {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        .type-new {
+            background: #28a745;
+            color: white;
+        }
+        .type-remind {
+            background: #fd7e14;
+            color: white;
+        }
+        .control-panel {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 0 10px;
+            transition: all 0.3s;
+        }
+        .btn-connect {
+            background: #28a745;
+            color: white;
+        }
+        .btn-connect:hover {
+            background: #218838;
+        }
+        .btn-disconnect {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-disconnect:hover {
+            background: #c82333;
+        }
+        .btn-speak {
+            background: #667eea;
+            color: white;
+        }
+        .btn-speak:hover {
+            background: #5a6fd6;
+        }
+        .voice-status {
+            margin-top: 10px;
+            color: #666;
+            font-size: 14px;
+        }
+        .debug-info {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #333;
+        }
+        .voice-support {
+            margin-top: 10px;
+            padding: 10px;
+            background: #e7f3ff;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>苍穹外卖 - 订单提醒系统</h1>
+            <p>实时接收新订单和催单通知</p>
+        </div>
+        
+        <div class="status-box">
+            <h3>WebSocket连接状态</h3>
+            <p>连接状态: <span id="connectionStatus" class="status-offline">未连接</span></p>
+            <p>在线客户端数: <span id="onlineCount">0</span></p>
+            <p>连接地址: <span id="wsUrl"></span></p>
+        </div>
+        
+        <div class="status-box">
+            <h3>语音合成状态</h3>
+            <div id="voiceSupport" class="voice-support"></div>
+            <div class="control-panel">
+                <button class="btn btn-speak" onclick="testSpeak()">测试语音</button>
+                <button class="btn btn-speak" onclick="listVoices()">查看可用语音</button>
+                <div class="voice-status" id="voiceStatus"></div>
+            </div>
+        </div>
+        
+        <div class="control-panel">
+            <button class="btn btn-connect" onclick="connect()">连接</button>
+            <button class="btn btn-disconnect" onclick="disconnect()">断开</button>
+        </div>
+        
+        <div class="order-list">
+            <h3>订单通知列表</h3>
+            <div id="orderList">
+                <p style="color: #999; text-align: center;">暂无订单通知</p>
+            </div>
+        </div>
+        
+        <div class="debug-info" id="debugInfo">
+            <strong>调试日志:</strong>
+            <div id="logContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let reconnectAttempts = 0;
+        const MAX_RECONNECT_ATTEMPTS = 5;
+        
+        const orderList = document.getElementById('orderList');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const onlineCount = document.getElementById('onlineCount');
+        const voiceStatus = document.getElementById('voiceStatus');
+        const wsUrl = document.getElementById('wsUrl');
+        const logContainer = document.getElementById('logContainer');
+        const voiceSupport = document.getElementById('voiceSupport');
+        
+        function log(message) {
+            const now = new Date();
+            const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+            const logItem = document.createElement('div');
+            logItem.textContent = `[${timeStr}] ${message}`;
+            logContainer.insertBefore(logItem, logContainer.firstChild);
+            
+            const logs = logContainer.querySelectorAll('div');
+            if (logs.length > 50) {
+                logs[logs.length - 1].remove();
+            }
+        }
+        
+        function checkVoiceSupport() {
+            if ('speechSynthesis' in window) {
+                voiceSupport.innerHTML = '<span style="color: #28a745;">✅ 浏览器支持语音合成</span>';
+                log('浏览器支持Web Speech API');
+                
+                window.speechSynthesis.onvoiceschanged = function() {
+                    const voices = window.speechSynthesis.getVoices();
+                    const chineseVoices = voices.filter(v => v.lang.startsWith('zh'));
+                    if (chineseVoices.length > 0) {
+                        voiceSupport.innerHTML += `<br><span style="color: #28a745;">✅ 已检测到 ${chineseVoices.length} 种中文语音</span>`;
+                        log(`检测到 ${chineseVoices.length} 种中文语音`);
+                    } else {
+                        voiceSupport.innerHTML += '<br><span style="color: #fd7e14;">⚠️ 未检测到中文语音，请检查系统语言设置</span>';
+                        log('未检测到中文语音');
+                    }
+                };
+            } else {
+                voiceSupport.innerHTML = '<span style="color: #dc3545;">❌ 浏览器不支持语音合成，请使用Chrome或Edge浏览器</span>';
+                log('浏览器不支持Web Speech API');
+            }
+        }
+        
+        function listVoices() {
+            if ('speechSynthesis' in window) {
+                const voices = window.speechSynthesis.getVoices();
+                let voiceList = '<br><strong>可用语音列表:</strong><br>';
+                voices.forEach((voice, index) => {
+                    if (voice.lang.startsWith('zh')) {
+                        voiceList += `${index + 1}. ${voice.name} (${voice.lang})<br>`;
+                    }
+                });
+                voiceSupport.innerHTML = voiceList;
+                log(`列出了 ${voices.filter(v => v.lang.startsWith('zh')).length} 种中文语音`);
+            }
+        }
+        
+        function speak(text) {
+            if (!('speechSynthesis' in window)) {
+                voiceStatus.innerHTML = '<span style="color: #dc3545;">浏览器不支持语音合成</span>';
+                log('浏览器不支持Web Speech API');
+                return;
+            }
+            
+            window.speechSynthesis.cancel();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-CN';
+            utterance.rate = 0.9;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+            
+            const voices = window.speechSynthesis.getVoices();
+            const chineseVoice = voices.find(v => v.lang === 'zh-CN' && v.name.includes('Female')) ||
+                               voices.find(v => v.lang === 'zh-CN') ||
+                               voices.find(v => v.lang.startsWith('zh'));
+            
+            if (chineseVoice) {
+                utterance.voice = chineseVoice;
+                log(`使用语音: ${chineseVoice.name} (${chineseVoice.lang})`);
+            } else {
+                log('未找到中文语音，使用默认语音');
+            }
+            
+            utterance.onstart = () => {
+                voiceStatus.innerHTML = `<span style="color: #28a745;">正在播报: ${text}</span>`;
+                log(`开始语音播报: ${text}`);
+            };
+            
+            utterance.onend = () => {
+                voiceStatus.innerHTML = '<span style="color: #666;">播报完成</span>';
+                log('语音播报完成');
+            };
+            
+            utterance.onerror = (event) => {
+                const errorMsg = event.error || '未知错误';
+                voiceStatus.innerHTML = `<span style="color: #dc3545;">播报失败: ${errorMsg}</span>`;
+                log(`语音播报失败: ${errorMsg}`);
+                
+                if (errorMsg === 'not-allowed') {
+                    voiceStatus.innerHTML += '<br><span style="color: #fd7e14;">请检查浏览器是否允许语音合成</span>';
+                }
+            };
+            
+            try {
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                voiceStatus.innerHTML = `<span style="color: #dc3545;">语音合成异常: ${e.message}</span>`;
+                log(`语音合成异常: ${e.message}`);
+            }
+        }
+        
+        function testSpeak() {
+            speak('欢迎使用苍穹外卖订单提醒系统');
+        }
+        
+        function connect() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                alert('已连接');
+                return;
+            }
+            
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const url = protocol + '//' + window.location.host + '/ws/order';
+            wsUrl.textContent = url;
+            
+            log(`正在连接 WebSocket: ${url}`);
+            
+            connectionStatus.className = 'status-connecting';
+            connectionStatus.textContent = '连接中...';
+            
+            ws = new WebSocket(url);
+            
+            ws.onopen = function() {
+                connectionStatus.className = 'status-online';
+                connectionStatus.textContent = '已连接';
+                reconnectAttempts = 0;
+                log('WebSocket连接成功');
+                speak('WebSocket连接成功');
+            };
+            
+            ws.onmessage = function(event) {
+                log(`收到消息: ${event.data}`);
+                
+                try {
+                    const message = JSON.parse(event.data);
+                    log(`解析消息成功: type=${message.type}, orderNumber=${message.orderNumber}`);
+                    
+                    showOrder(message);
+                    
+                    if (message.type === 'NEW_ORDER') {
+                        speak(`新订单来了，订单号：${message.orderNumber}`);
+                    } else if (message.type === 'REMIND') {
+                        speak(`催单提醒，订单号：${message.orderNumber}`);
+                    }
+                } catch (error) {
+                    log(`解析消息失败: ${error.message}`);
+                }
+            };
+            
+            ws.onerror = function(error) {
+                log(`WebSocket错误: ${error.message}`);
+                connectionStatus.className = 'status-offline';
+                connectionStatus.textContent = '连接错误';
+            };
+            
+            ws.onclose = function(event) {
+                log(`WebSocket断开连接: code=${event.code}, reason=${event.reason}`);
+                connectionStatus.className = 'status-offline';
+                connectionStatus.textContent = '已断开';
+                
+                if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                    reconnectAttempts++;
+                    const delay = Math.pow(2, reconnectAttempts) * 1000;
+                    log(`尝试重新连接 (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})，延迟 ${delay}ms`);
+                    setTimeout(() => {
+                        connect();
+                    }, delay);
+                } else {
+                    log('达到最大重连次数，停止尝试');
+                }
+            };
+        }
+        
+        function disconnect() {
+            if (ws) {
+                log('手动断开WebSocket连接');
+                reconnectAttempts = MAX_RECONNECT_ATTEMPTS;
+                ws.close();
+                ws = null;
+            }
+        }
+        
+        function showOrder(message) {
+            const isEmpty = orderList.querySelector('p') && orderList.querySelector('p').textContent.includes('暂无');
+            if (isEmpty) {
+                orderList.innerHTML = '';
+            }
+            
+            const orderItem = document.createElement('div');
+            orderItem.className = `order-item ${message.type === 'REMIND' ? 'remind' : ''}`;
+            
+            const now = new Date();
+            const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+            
+            orderItem.innerHTML = `
+                <div class="order-number">
+                    ${message.type === 'NEW_ORDER' ? '新订单' : '催单提醒'}
+                    <span class="order-type ${message.type === 'NEW_ORDER' ? 'type-new' : 'type-remind'}">
+                        ${message.type === 'NEW_ORDER' ? '来单' : '催单'}
+                    </span>
+                </div>
+                <div>订单号: ${message.orderNumber}</div>
+                <div>订单ID: ${message.orderId}</div>
+                <div class="order-time">时间: ${timeStr}</div>
+            `;
+            
+            orderList.insertBefore(orderItem, orderList.firstChild);
+            
+            const items = orderList.querySelectorAll('.order-item');
+            if (items.length > 20) {
+                items[items.length - 1].remove();
+            }
+        }
+        
+        window.addEventListener('load', function() {
+            log('页面加载完成');
+            checkVoiceSupport();
+            connect();
+        });
+    </script>
+</body>
+</html>

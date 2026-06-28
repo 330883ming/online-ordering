@@ -21,6 +21,7 @@ import com.sky.mapper.OrderMapper;
 import com.sky.mapper.ShoppingCartMapper;
 import com.sky.result.PageResult;
 import com.sky.service.orderservice;
+import com.sky.websocket.WebSocketService;
 import com.sky.vo.ActionButton;
 import com.sky.vo.AdminOrderVO;
 import com.sky.vo.OrderPaymentVO;
@@ -49,6 +50,8 @@ public class OrederServiceImpl implements orderservice {
     private AddressBookMapper addressBookMapper;
     @Autowired
     private ShoppingCartMapper shoppingCartMapper;
+    @Autowired
+    private WebSocketService webSocketService;
 
     @Transactional
     public OrderSubmitVO sunmitorder(OrdersSubmitDTO ordersSubmitDTO) {
@@ -101,6 +104,13 @@ public class OrederServiceImpl implements orderservice {
     public OrderPaymentVO payment(OrdersPaymentDTO ordersPaymentDTO) {
         String orderNumber = ordersPaymentDTO.getOrderNumber();
         orderMapper.updateStatusByNumber(orderNumber, Orders.PAID, Orders.TO_BE_CONFIRMED);
+
+        try {
+            Orders order = orderMapper.getByNumber(orderNumber);
+            webSocketService.sendOrderMessage(order);
+        } catch (Exception e) {
+            log.error("发送来单提醒失败：{}", e.getMessage());
+        }
 
         OrderPaymentVO orderPaymentVO = OrderPaymentVO.builder()
                 .nonceStr("abc123")
@@ -435,5 +445,19 @@ public class OrederServiceImpl implements orderservice {
                 .checkoutTime(LocalDateTime.now())
                 .build();
         orderMapper.update(orders);
+    }
+
+    @Override
+    public void remindOrder(Long id) {
+        Orders order = orderMapper.getById(id);
+        if (order == null) {
+            throw new OrderBusinessException(MessageConstant.ORDER_NOT_FOUND);
+        }
+        
+        try {
+            webSocketService.sendRemindMessage(order.getId(), order.getNumber());
+        } catch (Exception e) {
+            log.error("发送催单提醒失败：{}", e.getMessage());
+        }
     }
 }
