@@ -165,7 +165,7 @@ public class ReportServiceImpl implements ReportService {
 
         for (Map<String, Object> item : top10List) {
             nameList.add((String) item.get("name"));
-            numberList.add((Integer) item.get("number"));
+            numberList.add(Integer.valueOf(item.get("number").toString()));
         }
 
         return SalesTop10ReportVO.builder()
