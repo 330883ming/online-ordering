@@ -28,4 +28,8 @@ public class OrdersSubmitDTO implements Serializable {
     private Integer packAmount;
     //总金额
     private BigDecimal amount;
+    //订单类型 0外卖 1堂食
+    private Integer orderType;
+    //餐桌编号(堂食订单)
+    private String tableNumber;
 }

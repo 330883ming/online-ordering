@@ -28,4 +28,5 @@ public class MessageConstant {
     public static final String ALREADY_EXISITS = "已存在";
     public static final String DISH_NOT_FOUND = "菜品不存在";
     public static final String SETMEAL_NOT_FOUND ="套餐不存在" ;
+    public static final String TABLE_NUMBER_IS_NULL = "堂食订单餐桌编号不能为空";
 }

@@ -4,8 +4,8 @@
 <mapper namespace="com.sky.mapper.OrderMapper">
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into orders (id, number, status, pay_method, order_time, amount, user_id, phone, consignee, address, address_book_id)
-        values (#{id}, #{number}, #{status}, #{payMethod}, #{orderTime}, #{amount}, #{userId}, #{phone}, #{consignee}, #{address}, #{addressBookId})
+        insert into orders (id, number, status, pay_method, order_time, amount, user_id, phone, consignee, address, address_book_id, order_type, table_number)
+        values (#{id}, #{number}, #{status}, #{payMethod}, #{orderTime}, #{amount}, #{userId}, #{phone}, #{consignee}, #{address}, #{addressBookId}, #{orderType}, #{tableNumber})
     </insert>
 
     <update id="updateStatusByNumber">
@@ -38,6 +38,8 @@
             <if test="checkoutTime != null">checkout_time = #{checkoutTime},</if>
             <if test="estimatedDeliveryTime != null">estimated_delivery_time = #{estimatedDeliveryTime},</if>
             <if test="deliveryTime != null">delivery_time = #{deliveryTime},</if>
+            <if test="orderType != null">order_type = #{orderType},</if>
+            <if test="tableNumber != null">table_number = #{tableNumber},</if>
         </set>
         where id = #{id}
     </update>
@@ -49,6 +51,7 @@
             <if test="phone != null and phone != ''">and phone like concat('%', #{phone}, '%')</if>
             <if test="consignee != null and consignee != ''">and consignee like concat('%', #{consignee}, '%')</if>
             <if test="status != null">and status = #{status}</if>
+            <if test="orderType != null">and order_type = #{orderType}</if>
             <if test="beginTime != null">and order_time &gt;= #{beginTime}</if>
             <if test="endTime != null">and order_time &lt;= #{endTime}</if>
         </where>
@@ -70,6 +73,7 @@
             <if test="phone != null and phone != ''">and phone like concat('%', #{phone}, '%')</if>
             <if test="consignee != null and consignee != ''">and consignee like concat('%', #{consignee}, '%')</if>
             <if test="status != null">and status = #{status}</if>
+            <if test="orderType != null">and order_type = #{orderType}</if>
             <if test="beginTime != null">and order_time &gt;= #{beginTime}</if>
             <if test="endTime != null">and order_time &lt;= #{endTime}</if>
         </where>
@@ -84,6 +88,7 @@
             <if test="phone != null and phone != ''">and phone like concat('%', #{phone}, '%')</if>
             <if test="consignee != null and consignee != ''">and consignee like concat('%', #{consignee}, '%')</if>
             <if test="status != null">and status = #{status}</if>
+            <if test="orderType != null">and order_type = #{orderType}</if>
             <if test="beginTime != null">and order_time &gt;= #{beginTime}</if>
             <if test="endTime != null">and order_time &lt;= #{endTime}</if>
         </where>

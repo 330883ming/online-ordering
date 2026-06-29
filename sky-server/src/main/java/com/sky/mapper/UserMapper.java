@@ -14,6 +14,9 @@ public interface UserMapper {
 
     void insert(User user);
 
+    @Select("select * from user where id = #{id}")
+    User getById(Long id);
+
     @Select("select count(*) from user")
     Integer count();
 

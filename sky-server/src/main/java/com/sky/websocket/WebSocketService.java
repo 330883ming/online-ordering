@@ -20,8 +20,10 @@ public class WebSocketService {
         message.put("orderNumber", order.getNumber());
         message.put("userId", order.getUserId());
         message.put("status", order.getStatus());
-        
-        log.info("发送来单提醒，订单号: {}", order.getNumber());
+        message.put("orderType", order.getOrderType());
+        message.put("tableNumber", order.getTableNumber());
+
+        log.info("发送来单提醒，订单号: {}, 订单类型: {}", order.getNumber(), order.getOrderType());
         WebSocketServer.sendMessageToAll(message);
     }
 

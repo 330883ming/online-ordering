@@ -55,10 +55,6 @@ public class OrederServiceImpl implements orderservice {
 
     @Transactional
     public OrderSubmitVO sunmitorder(OrdersSubmitDTO ordersSubmitDTO) {
-        AddressBook addressBook = addressBookMapper.getById(ordersSubmitDTO.getAddressBookId());
-        if (addressBook == null) {
-            throw new AddressBookBusinessException(MessageConstant.ADDRESS_BOOK_IS_NULL);
-        }
         ShoppingCart shoppingCart = new ShoppingCart();
 
         Long userId = BaseContext.getCurrentId();
@@ -74,9 +70,29 @@ public class OrederServiceImpl implements orderservice {
         orders.setPayStatus(Orders.UN_PAID);
         orders.setStatus(Orders.PENDING_PAYMENT);
         orders.setNumber(String.valueOf(System.currentTimeMillis()));
-        orders.setPhone(addressBook.getPhone());
-        orders.setConsignee(addressBook.getConsignee());
         orders.setUserId(userId);
+
+        // 堂食订单：不需要地址，使用餐桌编号
+        if (ordersSubmitDTO.getOrderType() != null && ordersSubmitDTO.getOrderType().equals(Orders.DINE_IN)) {
+            if (ordersSubmitDTO.getTableNumber() == null || ordersSubmitDTO.getTableNumber().trim().isEmpty()) {
+                throw new OrderBusinessException(MessageConstant.TABLE_NUMBER_IS_NULL);
+            }
+            orders.setOrderType(Orders.DINE_IN);
+            orders.setTableNumber(ordersSubmitDTO.getTableNumber());
+            orders.setPhone("");
+            orders.setConsignee("");
+            orders.setAddress("");
+        } else {
+            // 外卖订单：需要地址
+            orders.setOrderType(Orders.DELIVERY);
+            AddressBook addressBook = addressBookMapper.getById(ordersSubmitDTO.getAddressBookId());
+            if (addressBook == null) {
+                throw new AddressBookBusinessException(MessageConstant.ADDRESS_BOOK_IS_NULL);
+            }
+            orders.setPhone(addressBook.getPhone());
+            orders.setConsignee(addressBook.getConsignee());
+            orders.setAddress(addressBook.getCityName() + addressBook.getDistrictName() + addressBook.getDetail());
+        }
 
         orderMapper.insert(orders);
 
@@ -96,6 +112,8 @@ public class OrederServiceImpl implements orderservice {
         .orderNumber(orders.getNumber())
         .orderTime(orders.getOrderTime())
         .orderAmount(orders.getAmount())
+        .orderType(orders.getOrderType())
+        .tableNumber(orders.getTableNumber())
         .build();
         return orderSubmitVO;
     }
@@ -232,7 +250,8 @@ public class OrederServiceImpl implements orderservice {
         map.put("status", ordersPageQueryDTO.getStatus());
         map.put("beginTime", ordersPageQueryDTO.getBeginTime());
         map.put("endTime", ordersPageQueryDTO.getEndTime());
-        
+        map.put("orderType", ordersPageQueryDTO.getOrderType());
+
         return orderMapper.search(map);
     }
 
@@ -245,16 +264,17 @@ public class OrederServiceImpl implements orderservice {
         map.put("status", ordersPageQueryDTO.getStatus());
         map.put("beginTime", ordersPageQueryDTO.getBeginTime());
         map.put("endTime", ordersPageQueryDTO.getEndTime());
-        
+        map.put("orderType", ordersPageQueryDTO.getOrderType());
+
         int page = ordersPageQueryDTO.getPage();
         int pageSize = ordersPageQueryDTO.getPageSize();
         int start = (page - 1) * pageSize;
         map.put("start", start);
         map.put("pageSize", pageSize);
-        
+
         List<Orders> records = orderMapper.pageQuery(map);
         Integer total = orderMapper.count(map);
-        
+
         return new PageResult(total, records);
     }
 
@@ -267,24 +287,25 @@ public class OrederServiceImpl implements orderservice {
         map.put("status", ordersPageQueryDTO.getStatus());
         map.put("beginTime", ordersPageQueryDTO.getBeginTime());
         map.put("endTime", ordersPageQueryDTO.getEndTime());
-        
+        map.put("orderType", ordersPageQueryDTO.getOrderType());
+
         int page = ordersPageQueryDTO.getPage();
         int pageSize = ordersPageQueryDTO.getPageSize();
         int start = (page - 1) * pageSize;
         map.put("start", start);
         map.put("pageSize", pageSize);
-        
+
         List<Orders> ordersList = orderMapper.pageQuery(map);
         Integer total = orderMapper.count(map);
-        
+
         List<AdminOrderVO> adminOrderVOList = new ArrayList<>();
         for (Orders orders : ordersList) {
             AdminOrderVO adminOrderVO = new AdminOrderVO();
             BeanUtils.copyProperties(orders, adminOrderVO);
-            
+
             List<OrderDetail> orderDetailList = orderDetailMapper.listByOrderId(orders.getId());
             adminOrderVO.setOrderDetailList(orderDetailList);
-            
+
             StringBuilder orderDishes = new StringBuilder();
             for (int i = 0; i < orderDetailList.size(); i++) {
                 OrderDetail detail = orderDetailList.get(i);
@@ -298,35 +319,40 @@ public class OrederServiceImpl implements orderservice {
                 orderDishes.append("x").append(detail.getNumber());
             }
             adminOrderVO.setOrderDishes(orderDishes.toString());
-            
+
+            boolean isDineIn = orders.getOrderType() != null && orders.getOrderType().equals(Orders.DINE_IN);
+
             boolean cancelable = canCancel(orders.getStatus());
             boolean confirmable = canConfirm(orders.getStatus());
             boolean rejectable = canReject(orders.getStatus());
-            boolean deliverable = canDelivery(orders.getStatus());
-            boolean completable = canComplete(orders.getStatus());
-            
+            // 外卖订单才显示派送按钮
+            boolean deliverable = !isDineIn && canDelivery(orders.getStatus());
+            // 外卖订单才显示完成按钮（堂食在接单时已直接完成）
+            boolean completable = !isDineIn && canComplete(orders.getStatus());
+
             adminOrderVO.setCanCancel(cancelable);
             adminOrderVO.setCanConfirm(confirmable);
             adminOrderVO.setCanReject(rejectable);
             adminOrderVO.setCanDelivery(deliverable);
             adminOrderVO.setCanComplete(completable);
-            
+
             adminOrderVO.setShowCancel(cancelable);
             adminOrderVO.setShowConfirm(confirmable);
             adminOrderVO.setShowReject(rejectable);
             adminOrderVO.setShowDelivery(deliverable);
             adminOrderVO.setShowComplete(completable);
-            
+
             List<String> operations = new ArrayList<>();
             List<ActionButton> actionButtons = new ArrayList<>();
-            
+
             if (cancelable) {
                 operations.add("cancel");
                 actionButtons.add(ActionButton.builder().text("取消").action("cancel").color("red").build());
             }
             if (confirmable) {
                 operations.add("confirm");
-                actionButtons.add(ActionButton.builder().text("接单").action("confirm").color("green").build());
+                String confirmText = isDineIn ? "接单(堂食)" : "接单";
+                actionButtons.add(ActionButton.builder().text(confirmText).action("confirm").color("green").build());
             }
             if (rejectable) {
                 operations.add("reject");
@@ -340,15 +366,15 @@ public class OrederServiceImpl implements orderservice {
                 operations.add("complete");
                 actionButtons.add(ActionButton.builder().text("完成").action("complete").color("green").build());
             }
-            
+
             adminOrderVO.setOperations(operations);
             adminOrderVO.setActionButtons(actionButtons);
-            
-            log.info("订单ID: {}, 状态: {}, 可取消: {}, showCancel: {}, actionButtons: {}", orders.getId(), orders.getStatus(), cancelable, cancelable, actionButtons);
-            
+
+            log.info("订单ID: {}, 状态: {}, 订单类型: {}, 可取消: {}, showCancel: {}, actionButtons: {}", orders.getId(), orders.getStatus(), orders.getOrderType(), cancelable, cancelable, actionButtons);
+
             adminOrderVOList.add(adminOrderVO);
         }
-        
+
         return new PageResult(total, adminOrderVOList);
     }
 
@@ -384,10 +410,27 @@ public class OrederServiceImpl implements orderservice {
 
     @Override
     public void confirmOrder(OrdersConfirmDTO ordersConfirmDTO) {
-        Orders orders = Orders.builder()
-                .id(ordersConfirmDTO.getId())
-                .status(Orders.CONFIRMED)
-                .build();
+        // 先查询订单，判断是堂食还是外卖
+        Orders existingOrder = orderMapper.getById(ordersConfirmDTO.getId());
+        if (existingOrder == null) {
+            throw new OrderBusinessException(MessageConstant.ORDER_NOT_FOUND);
+        }
+
+        Orders orders;
+        if (existingOrder.getOrderType() != null && existingOrder.getOrderType().equals(Orders.DINE_IN)) {
+            // 堂食订单：接单后直接完成
+            orders = Orders.builder()
+                    .id(ordersConfirmDTO.getId())
+                    .status(Orders.COMPLETED)
+                    .checkoutTime(LocalDateTime.now())
+                    .build();
+        } else {
+            // 外卖订单：接单后进入已接单状态
+            orders = Orders.builder()
+                    .id(ordersConfirmDTO.getId())
+                    .status(Orders.CONFIRMED)
+                    .build();
+        }
         orderMapper.update(orders);
     }
 

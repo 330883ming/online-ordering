@@ -34,6 +34,8 @@ public class OrderVO {
     private String cancelReason;
     private String rejectionReason;
     private LocalDateTime cancelTime;
+    private Integer orderType;
+    private String tableNumber;
     private List<OrderDetail> orderDetailList;
     private String orderDishes;
 }

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.sky.mapper.CommentMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into comment (order_id, user_id, rating, content, create_time, update_time)
+        values (#{orderId}, #{userId}, #{rating}, #{content}, #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="getByOrderId" resultType="com.sky.entity.Comment">
+        select * from comment where order_id = #{orderId}
+    </select>
+
+    <select id="listByUserId" resultType="com.sky.entity.Comment">
+        select * from comment where user_id = #{userId} order by create_time desc
+    </select>
+
+    <select id="getById" resultType="com.sky.entity.Comment">
+        select * from comment where id = #{id}
+    </select>
+
+    <update id="update">
+        update comment
+        <set>
+            <if test="rating != null">rating = #{rating},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <select id="pageQuery" resultType="com.sky.entity.Comment">
+        select * from comment order by create_time desc
+        limit #{start}, #{pageSize}
+    </select>
+
+    <select id="count" resultType="java.lang.Integer">
+        select count(*) from comment
+    </select>
+
+</mapper>

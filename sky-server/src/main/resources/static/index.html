@@ -83,6 +83,23 @@
             background: #fd7e14;
             color: white;
         }
+        .type-dinein {
+            background: #e83e8c;
+            color: white;
+        }
+        .type-delivery {
+            background: #007bff;
+            color: white;
+        }
+        .table-number {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 5px;
+            background: #6f42c1;
+            color: white;
+        }
         .control-panel {
             margin-top: 20px;
             text-align: center;
@@ -395,27 +412,41 @@
             if (isEmpty) {
                 orderList.innerHTML = '';
             }
-            
+
             const orderItem = document.createElement('div');
             orderItem.className = `order-item ${message.type === 'REMIND' ? 'remind' : ''}`;
-            
+
             const now = new Date();
             const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-            
+
+            // 构建订单类型标签
+            let orderTypeTag = '';
+            let tableInfo = '';
+            if (message.orderType === 1) {
+                orderTypeTag = '<span class="order-type type-dinein">堂食</span>';
+                if (message.tableNumber) {
+                    tableInfo = `<span class="table-number">桌号: ${message.tableNumber}</span>`;
+                }
+            } else {
+                orderTypeTag = '<span class="order-type type-delivery">外卖</span>';
+            }
+
             orderItem.innerHTML = `
                 <div class="order-number">
                     ${message.type === 'NEW_ORDER' ? '新订单' : '催单提醒'}
                     <span class="order-type ${message.type === 'NEW_ORDER' ? 'type-new' : 'type-remind'}">
                         ${message.type === 'NEW_ORDER' ? '来单' : '催单'}
                     </span>
+                    ${orderTypeTag}
+                    ${tableInfo}
                 </div>
                 <div>订单号: ${message.orderNumber}</div>
                 <div>订单ID: ${message.orderId}</div>
                 <div class="order-time">时间: ${timeStr}</div>
             `;
-            
+
             orderList.insertBefore(orderItem, orderList.firstChild);
-            
+
             const items = orderList.querySelectorAll('.order-item');
             if (items.length > 20) {
                 items[items.length - 1].remove();

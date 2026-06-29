@@ -36,6 +36,12 @@ public class Orders implements Serializable {
     public static final Integer PAID = 1;
     public static final Integer REFUND = 2;
 
+    /**
+     * 订单类型 0外卖 1堂食
+     */
+    public static final Integer DELIVERY = 0;
+    public static final Integer DINE_IN = 1;
+
     private static final long serialVersionUID = 1L;
 
     private Long id;
@@ -114,6 +120,12 @@ public class Orders implements Serializable {
 
     //餐具数量状态  1按餐量提供  0选择具体数量
     private Integer tablewareStatus;
+
+    //订单类型 0外卖 1堂食
+    private Integer orderType;
+
+    //餐桌编号(堂食订单)
+    private String tableNumber;
 
     //订单明细列表
     private List<OrderDetail> orderDetailList;

@@ -38,5 +38,7 @@ public class AdminOrderVO {
     private Boolean showReject;
     private Boolean showDelivery;
     private Boolean showComplete;
+    private Integer orderType;
+    private String tableNumber;
     private List<ActionButton> actionButtons;
 }

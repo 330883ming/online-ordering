@@ -22,4 +22,8 @@ public class OrderSubmitVO implements Serializable {
     private BigDecimal orderAmount;
     //下单时间
     private LocalDateTime orderTime;
+    //订单类型 0外卖 1堂食
+    private Integer orderType;
+    //餐桌编号(堂食订单)
+    private String tableNumber;
 }
